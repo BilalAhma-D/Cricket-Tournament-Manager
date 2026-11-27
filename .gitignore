@@ -1,0 +1,5 @@
+build/
+cricket_manager
+*.o
+*.exe
+.vscode/
