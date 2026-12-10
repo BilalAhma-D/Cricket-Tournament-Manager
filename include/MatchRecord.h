@@ -4,19 +4,23 @@
 #include <iostream>
 using namespace std;
 
-// One line of a team's match history. We keep this small and just store
-// what's needed to print a history line later - the full ball by ball
-// detail isn't kept per team, only the result.
+// One line of a team's match history. Originally this only kept the
+// scoreline, but turns out we need balls faced/bowled too so NRR can be
+// rebuilt correctly after loading a save file - otherwise reloading a
+// tournament would reset everyone's net run rate to zero, which isn't right.
 struct MatchRecord {
     string opponentName;
     int runsScored;
+    int ballsFaced;
     int runsConceded;
+    int ballsBowled;
     bool won;
 
-    MatchRecord() : runsScored(0), runsConceded(0), won(false) {}
+    MatchRecord() : runsScored(0), ballsFaced(0), runsConceded(0), ballsBowled(0), won(false) {}
 
-    MatchRecord(const string& opponent, int scored, int conceded, bool didWin)
-        : opponentName(opponent), runsScored(scored), runsConceded(conceded), won(didWin) {}
+    MatchRecord(const string& opponent, int scored, int faced, int conceded, int bowled, bool didWin)
+        : opponentName(opponent), runsScored(scored), ballsFaced(faced),
+          runsConceded(conceded), ballsBowled(bowled), won(didWin) {}
 
     void print() const {
         cout << "  vs " << opponentName << " -> scored " << runsScored
@@ -25,8 +29,8 @@ struct MatchRecord {
     }
 
     string serialize() const {
-        return opponentName + "|" + to_string(runsScored) + "|" +
-               to_string(runsConceded) + "|" + (won ? "1" : "0");
+        return opponentName + "|" + to_string(runsScored) + "|" + to_string(ballsFaced) + "|" +
+               to_string(runsConceded) + "|" + to_string(ballsBowled) + "|" + (won ? "1" : "0");
     }
 };
 

@@ -102,7 +102,7 @@ public:
         totalRunsConceded += runsConceded;
         totalBallsBowled += ballsBowled;
 
-        history.insertEnd(MatchRecord(opponent, runsScored, runsConceded, won));
+        history.insertEnd(MatchRecord(opponent, runsScored, ballsFaced, runsConceded, ballsBowled, won));
     }
 
     int getPoints() const {
