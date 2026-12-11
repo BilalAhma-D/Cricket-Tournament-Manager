@@ -102,6 +102,39 @@ public:
                to_string(wickets) + "|" + to_string(ballsBowled) + "|" +
                to_string(runsConceded);
     }
+
+    // the opposite of serialize() - rebuilds a Player from one saved line.
+    // no sstream/vector here on purpose (project rules only allow iostream,
+    // fstream, string, cmath, ctime, cstdlib) so we split by hand using
+    // string::find, same trick FileManager uses everywhere else.
+    static Player deserialize(const string& line) {
+        string parts[10];
+        int partCount = 0;
+        size_t start = 0;
+        size_t pos;
+        while (partCount < 10) {
+            pos = line.find('|', start);
+            if (pos == string::npos) {
+                parts[partCount++] = line.substr(start);
+                break;
+            }
+            parts[partCount++] = line.substr(start, pos - start);
+            start = pos + 1;
+        }
+
+        Player p;
+        p.id = stoi(parts[0]);
+        p.name = parts[1];
+        p.teamName = parts[2];
+        p.totalRuns = stoi(parts[3]);
+        p.ballsFaced = stoi(parts[4]);
+        p.fours = stoi(parts[5]);
+        p.sixes = stoi(parts[6]);
+        p.wickets = stoi(parts[7]);
+        p.ballsBowled = stoi(parts[8]);
+        p.runsConceded = stoi(parts[9]);
+        return p;
+    }
 };
 
 #endif
