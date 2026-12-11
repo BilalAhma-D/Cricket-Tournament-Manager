@@ -22,6 +22,10 @@ struct Fixture {
         cout << "Round " << round << ": " << teamA << " vs " << teamB
              << (played ? " [PLAYED]" : "") << endl;
     }
+
+    string serialize() const {
+        return to_string(round) + "|" + teamA + "|" + teamB + "|" + (played ? "1" : "0");
+    }
 };
 
 #endif

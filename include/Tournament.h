@@ -67,6 +67,13 @@ public:
 
     int getPlayerCount() const { return playersById.size(); }
 
+    // lets FileManager walk every player without needing to know the AVL
+    // tree exists at all - it just gets called once per player, in id order
+    template <typename Func>
+    void forEachPlayer(Func f) const {
+        playersById.inorderTraverse(f);
+    }
+
     // lets the dataset generator / file loader push players back in with
     // ids that already exist, instead of always auto-assigning
     void registerExistingPlayer(const Player& p);
@@ -76,6 +83,12 @@ public:
     int getFixtureCount() const { return fixtureCount; }
     Fixture* getFixtureAt(int index) { return &fixtures[index]; }
     void printFixtures() const;
+
+    // used only by FileManager when loading a saved fixture list back in -
+    // generateRoundRobinFixtures() builds a fresh schedule, this just
+    // appends one fixture exactly as it was saved (played flag included)
+    void addFixture(const Fixture& f);
+    void markFixturePlayed(int index);
 
     // --- points table ---
     void printPointsTable();

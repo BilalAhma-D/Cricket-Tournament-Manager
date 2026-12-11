@@ -156,6 +156,18 @@ void Tournament::generateRoundRobinFixtures() {
     }
 }
 
+void Tournament::addFixture(const Fixture& f) {
+    if (fixtureCount == fixtureCapacity) growFixtures();
+    fixtures[fixtureCount] = f;
+    fixtureCount++;
+}
+
+void Tournament::markFixturePlayed(int index) {
+    if (index >= 0 && index < fixtureCount) {
+        fixtures[index].played = true;
+    }
+}
+
 void Tournament::printFixtures() const {
     if (fixtureCount == 0) {
         cout << "No fixtures generated yet." << endl;
