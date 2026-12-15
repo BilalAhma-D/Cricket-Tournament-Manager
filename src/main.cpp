@@ -131,12 +131,28 @@ void handlePointsTable(Tournament& t) {
 }
 
 void handleLeaderboards(Tournament& t) {
+    if (t.getPlayerCount() == 0) {
+        cout << "No players registered yet - add some players first (option 2).\n";
+        return;
+    }
     int n = readIntInRange("How many players to show (1-20): ", 1, 20);
     t.printTopRunScorers(n);
     t.printTopWicketTakers(n);
 }
 
 void handleTeamHistory(Tournament& t) {
+    if (t.getTeamCount() == 0) {
+        cout << "No teams registered yet - add a team first (option 1).\n";
+        return;
+    }
+
+    // show the user what teams actually exist instead of making them guess
+    // the exact spelling, same idea as picking a player ID off a list
+    cout << "Teams:\n";
+    for (int i = 0; i < t.getTeamCount(); i++) {
+        cout << "  " << t.getTeamAt(i)->getName() << "\n";
+    }
+
     string name = readLine("Team name: ");
     Team* team = t.findTeam(name);
     if (team == nullptr) {
