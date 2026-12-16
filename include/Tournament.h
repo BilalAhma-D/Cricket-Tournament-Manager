@@ -33,6 +33,12 @@ private:
 
     int nextPlayerId;
 
+    // playoff state - the league stage never touches these, only
+    // generatePlayoffs()/recordPlayoffResult() do
+    string semiWinner1;
+    string semiWinner2;
+    string champion;
+
     void growTeams();
     void growFixtures();
 
@@ -41,6 +47,12 @@ private:
     static bool teamComesBefore(const Team* a, const Team* b);
     static void quicksortTeams(Team** arr, int low, int high);
     static int partitionTeams(Team** arr, int low, int high);
+
+    // builds a freshly sorted array of Team pointers (points table order).
+    // caller owns the returned array and must delete[] it. Shared by
+    // printPointsTable() and generatePlayoffs() so both rank teams the
+    // exact same way.
+    Team** getSortedStandings();
 
 public:
     Tournament();
@@ -79,7 +91,10 @@ public:
     void registerExistingPlayer(const Player& p);
 
     // --- fixtures (circular queue based round robin) ---
-    void generateRoundRobinFixtures();
+    // doubleRoundRobin = true means every team plays every other team
+    // TWICE (home and away), like a real PSL style league stage, instead
+    // of just once.
+    void generateRoundRobinFixtures(bool doubleRoundRobin = false);
     int getFixtureCount() const { return fixtureCount; }
     Fixture* getFixtureAt(int index) { return &fixtures[index]; }
     void printFixtures() const;
@@ -101,6 +116,30 @@ public:
     // and both batting lineups' stats stay consistent with each other
     void recordMatchResult(const string& teamAName, int teamARuns, int teamABalls,
                             const string& teamBName, int teamBRuns, int teamBBalls);
+
+    // --- playoffs (semi finals + final, PSL style knockout stage) ---
+    // needs at least 4 teams - takes the current points table (teamComesBefore
+    // ranking, same as the league table) and seeds 1v4 and 2v3, same as a
+    // real playoff bracket.
+    bool canGeneratePlayoffs() const { return teamCount >= 4; }
+    void generatePlayoffs();
+
+    // called after a semi final or the final is played. Does NOT touch
+    // any team's points/NRR - playoff results only decide who becomes
+    // champion, they never change the league table. Once both semi
+    // final winners are known this also creates the FINAL fixture
+    // automatically.
+    void recordPlayoffResult(const string& stage, const string& teamAName, int teamARuns,
+                              const string& teamBName, int teamBRuns);
+
+    void printPlayoffStatus() const;
+    string getChampion() const { return champion; }
+
+    // used by FileManager to restore semi final winners after a reload,
+    // since fixtures are saved but these three strings aren't
+    void setPlayoffState(const string& sw1, const string& sw2, const string& champ);
+    string getSemiWinner1() const { return semiWinner1; }
+    string getSemiWinner2() const { return semiWinner2; }
 };
 
 #endif

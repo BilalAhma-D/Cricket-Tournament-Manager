@@ -12,6 +12,10 @@ Tournament::Tournament() {
     fixtureCount = 0;
 
     nextPlayerId = 1;
+
+    semiWinner1 = "";
+    semiWinner2 = "";
+    champion = "";
 }
 
 Tournament::~Tournament() {
@@ -99,8 +103,17 @@ Player* Tournament::findPlayerByName(const string& name) {
 // everyone exactly once. If the number of teams is odd we add a dummy
 // "BYE" team so the pairing math still works, and just skip any fixture
 // that involves it.
-void Tournament::generateRoundRobinFixtures() {
+//
+// When doubleRoundRobin is true (every team plays every other team TWICE,
+// like a real PSL league stage) we don't touch the circular queue logic
+// at all - we just run the single round robin exactly as before, then
+// walk back over those same fixtures and add a reverse fixture for each
+// one (teams swapped, round numbers continuing on from the first leg).
+void Tournament::generateRoundRobinFixtures(bool doubleRoundRobin) {
     fixtureCount = 0; // wipe any previous schedule
+    semiWinner1 = "";
+    semiWinner2 = "";
+    champion = "";
 
     if (teamCount < 2) {
         cout << "Need at least 2 teams to generate fixtures." << endl;
@@ -153,6 +166,17 @@ void Tournament::generateRoundRobinFixtures() {
         }
         queue.enqueue(pivot);
         for (int i = 0; i < restCount; i++) queue.enqueue(rest[i]);
+    }
+
+    if (doubleRoundRobin) {
+        int firstLegCount = fixtureCount; // how many real fixtures the first leg has
+        for (int i = 0; i < firstLegCount; i++) {
+            Fixture f = fixtures[i];
+            Fixture reverseLeg(f.round + rounds, f.teamB, f.teamA); // teams swapped, next block of rounds
+            if (fixtureCount == fixtureCapacity) growFixtures();
+            fixtures[fixtureCount] = reverseLeg;
+            fixtureCount++;
+        }
     }
 }
 
@@ -215,18 +239,23 @@ void Tournament::quicksortTeams(Team** arr, int low, int high) {
     }
 }
 
+// we only want to sort pointers, not the actual Team objects - no point
+// copying the whole roster/history around just to rank teams. Caller
+// must delete[] the array this returns.
+Team** Tournament::getSortedStandings() {
+    Team** sorted = new Team*[teamCount];
+    for (int i = 0; i < teamCount; i++) sorted[i] = &teams[i];
+    quicksortTeams(sorted, 0, teamCount - 1);
+    return sorted;
+}
+
 void Tournament::printPointsTable() {
     if (teamCount == 0) {
         cout << "No teams registered yet." << endl;
         return;
     }
 
-    // we only want to sort pointers, not the actual Team objects - no
-    // point copying the whole roster/history around just to print a table
-    Team** sorted = new Team*[teamCount];
-    for (int i = 0; i < teamCount; i++) sorted[i] = &teams[i];
-
-    quicksortTeams(sorted, 0, teamCount - 1);
+    Team** sorted = getSortedStandings();
 
     cout << "\n--- POINTS TABLE ---" << endl;
     cout << "Pos  Team                  P   W   L   Pts   NRR" << endl;
@@ -302,4 +331,101 @@ void Tournament::recordMatchResult(const string& teamAName, int teamARuns, int t
     // tournament would need a super over, which is out of scope here
     teamA->recordMatchResult(teamBName, teamARuns, teamABalls, teamBRuns, teamBBalls, teamAWon);
     teamB->recordMatchResult(teamAName, teamBRuns, teamBBalls, teamARuns, teamABalls, !teamAWon);
+}
+
+// --- playoffs: semi finals + final, seeded straight off the points table ---
+//
+// Classic 4-team knockout, same shape PSL and most T20 leagues use for the
+// top 4: 1st plays 4th, 2nd plays 3rd, and the two winners meet in the
+// final. Nothing here touches Team's points/NRR - the league table is
+// frozen the moment the league stage ends, exactly like a real tournament.
+void Tournament::generatePlayoffs() {
+    if (!canGeneratePlayoffs()) {
+        cout << "Need at least 4 teams in the points table to start playoffs." << endl;
+        return;
+    }
+
+    semiWinner1 = "";
+    semiWinner2 = "";
+    champion = "";
+
+    Team** standings = getSortedStandings();
+
+    string first = standings[0]->getName();
+    string second = standings[1]->getName();
+    string third = standings[2]->getName();
+    string fourth = standings[3]->getName();
+
+    delete[] standings;
+
+    addFixture(Fixture(0, first, fourth, "SF1"));
+    addFixture(Fixture(0, second, third, "SF2"));
+
+    cout << "Playoffs seeded from the points table:" << endl;
+    cout << "  SF1: " << first << " (1st) vs " << fourth << " (4th)" << endl;
+    cout << "  SF2: " << second << " (2nd) vs " << third << " (3rd)" << endl;
+}
+
+void Tournament::recordPlayoffResult(const string& stage, const string& teamAName, int teamARuns,
+                                       const string& teamBName, int teamBRuns) {
+    // a tie in a knockout match would really need a super over - out of
+    // scope here, so as a simple tie-break rule the team listed first
+    // (the higher seed when we created the fixture) goes through
+    string winner = (teamBRuns > teamARuns) ? teamBName : teamAName;
+
+    if (stage == "SF1") {
+        semiWinner1 = winner;
+    } else if (stage == "SF2") {
+        semiWinner2 = winner;
+    } else if (stage == "FINAL") {
+        champion = winner;
+        cout << "\n*** " << champion << " are the tournament champions! ***" << endl;
+        return;
+    }
+
+    cout << winner << " advance to the final." << endl;
+
+    // once both semi finals are decided, the final fixture can be created
+    if (!semiWinner1.empty() && !semiWinner2.empty()) {
+        bool finalAlreadyExists = false;
+        for (int i = 0; i < fixtureCount; i++) {
+            if (fixtures[i].stage == "FINAL") finalAlreadyExists = true;
+        }
+        if (!finalAlreadyExists) {
+            addFixture(Fixture(0, semiWinner1, semiWinner2, "FINAL"));
+            cout << "Final fixture set: " << semiWinner1 << " vs " << semiWinner2 << endl;
+        }
+    }
+}
+
+void Tournament::printPlayoffStatus() const {
+    bool anyPlayoffFixture = false;
+    for (int i = 0; i < fixtureCount; i++) {
+        if (fixtures[i].stage != "LEAGUE") {
+            anyPlayoffFixture = true;
+            break;
+        }
+    }
+
+    if (!anyPlayoffFixture) {
+        cout << "Playoffs haven't been generated yet." << endl;
+        return;
+    }
+
+    cout << "\n--- PLAYOFFS ---" << endl;
+    for (int i = 0; i < fixtureCount; i++) {
+        if (fixtures[i].stage != "LEAGUE") {
+            fixtures[i].print();
+        }
+    }
+
+    if (!champion.empty()) {
+        cout << "Champion: " << champion << endl;
+    }
+}
+
+void Tournament::setPlayoffState(const string& sw1, const string& sw2, const string& champ) {
+    semiWinner1 = sw1;
+    semiWinner2 = sw2;
+    champion = champ;
 }
