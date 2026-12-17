@@ -119,6 +119,11 @@ void FileManager::saveFixtures(Tournament& t, const string& filename) {
         return;
     }
 
+    // semi final winners / champion aren't stored on any Fixture, so they
+    // get one extra line of their own at the top of the file
+    out << "PLAYOFF_STATE|" << t.getSemiWinner1() << "|" << t.getSemiWinner2()
+        << "|" << t.getChampion() << "\n";
+
     for (int i = 0; i < t.getFixtureCount(); i++) {
         out << t.getFixtureAt(i)->serialize() << "\n";
     }
@@ -138,10 +143,21 @@ void FileManager::loadFixtures(Tournament& t, const string& filename) {
     int loaded = 0;
     while (getline(in, line)) {
         if (line.empty()) continue;
-        string parts[4];
-        int count = splitLine(line, '|', parts, 4);
-        if (count == 4) {
-            Fixture f(stoi(parts[0]), parts[1], parts[2]);
+
+        if (line.rfind("PLAYOFF_STATE|", 0) == 0) {
+            string rest = line.substr(14);
+            string parts[3];
+            int count = splitLine(rest, '|', parts, 3);
+            if (count == 3) {
+                t.setPlayoffState(parts[0], parts[1], parts[2]);
+            }
+            continue;
+        }
+
+        string parts[5];
+        int count = splitLine(line, '|', parts, 5);
+        if (count == 5) {
+            Fixture f(stoi(parts[0]), parts[1], parts[2], parts[4]);
             f.played = (parts[3] == "1");
             t.addFixture(f);
             loaded++;
