@@ -14,6 +14,10 @@
 #include "BallEvent.h"
 using namespace std;
 
+// a real T20 side fields 11 players, so a team needs at least that many
+// registered before it's allowed to play a match
+const int MIN_SQUAD_SIZE = 11;
+
 // ---------- small input helpers ----------
 // Every single thing the user types goes through one of these two
 // functions. That way bad input (letters where we expect a number, empty
@@ -118,12 +122,32 @@ void handleSearchByName(Tournament& t) {
 }
 
 void handleGenerateFixtures(Tournament& t) {
-    t.generateRoundRobinFixtures();
+    if (t.getTeamCount() < 2) {
+        cout << "Need at least 2 teams to generate fixtures.\n";
+        return;
+    }
+    cout << "1) Single round robin (every team plays every other team once)\n";
+    cout << "2) Double round robin (every team plays every other team twice, PSL style)\n";
+    int format = readIntInRange("Choice: ", 1, 2);
+
+    t.generateRoundRobinFixtures(format == 2);
     t.printFixtures();
 }
 
 void handleViewFixtures(Tournament& t) {
     t.printFixtures();
+}
+
+void handleGeneratePlayoffs(Tournament& t) {
+    if (!t.canGeneratePlayoffs()) {
+        cout << "Need at least 4 teams in the points table to start playoffs.\n";
+        return;
+    }
+    t.generatePlayoffs();
+}
+
+void handleViewPlayoffs(Tournament& t) {
+    t.printPlayoffStatus();
 }
 
 void handlePointsTable(Tournament& t) {
@@ -258,7 +282,9 @@ void handlePlayMatch(Tournament& t) {
     string teamAName = readLine("Team batting first: ");
     string teamBName = readLine("Team batting second: ");
 
-    if (t.findTeam(teamAName) == nullptr || t.findTeam(teamBName) == nullptr) {
+    Team* teamAPtr = t.findTeam(teamAName);
+    Team* teamBPtr = t.findTeam(teamBName);
+    if (teamAPtr == nullptr || teamBPtr == nullptr) {
         cout << "One of those team names doesn't exist yet.\n";
         return;
     }
@@ -266,6 +292,35 @@ void handlePlayMatch(Tournament& t) {
         cout << "A team can't play itself.\n";
         return;
     }
+
+    // real cricket needs a full XI - don't let a half-built squad take the field
+    if (teamAPtr->getRosterCount() < MIN_SQUAD_SIZE) {
+        cout << teamAName << " needs at least " << MIN_SQUAD_SIZE << " players to play (currently has "
+             << teamAPtr->getRosterCount() << ").\n";
+        return;
+    }
+    if (teamBPtr->getRosterCount() < MIN_SQUAD_SIZE) {
+        cout << teamBName << " needs at least " << MIN_SQUAD_SIZE << " players to play (currently has "
+             << teamBPtr->getRosterCount() << ").\n";
+        return;
+    }
+
+    // find out if this is actually a scheduled fixture (and if so, which
+    // stage it belongs to) - a league match affects the points table, a
+    // playoff match only decides who advances
+    Fixture* matchedFixture = nullptr;
+    int matchedFixtureIndex = -1;
+    for (int i = 0; i < t.getFixtureCount(); i++) {
+        Fixture* f = t.getFixtureAt(i);
+        if (!f->played &&
+            ((f->teamA == teamAName && f->teamB == teamBName) ||
+             (f->teamA == teamBName && f->teamB == teamAName))) {
+            matchedFixture = f;
+            matchedFixtureIndex = i;
+            break;
+        }
+    }
+    string stage = (matchedFixture != nullptr) ? matchedFixture->stage : "LEAGUE";
 
     int overs = readIntInRange("Overs per innings (1-20): ", 1, 20);
 
@@ -298,18 +353,18 @@ void handlePlayMatch(Tournament& t) {
         cout << "Match tied.\n";
     }
 
-    t.recordMatchResult(teamAName, runs1, innings1.getLegalBalls(),
-                         teamBName, runs2, innings2.getLegalBalls());
+    if (stage == "LEAGUE") {
+        // regular league match - this is what the points table is built from
+        t.recordMatchResult(teamAName, runs1, innings1.getLegalBalls(),
+                             teamBName, runs2, innings2.getLegalBalls());
+    } else {
+        // SF1 / SF2 / FINAL - decides who advances, but must never touch
+        // any team's points or NRR, same as a real tournament
+        t.recordPlayoffResult(stage, teamAName, runs1, teamBName, runs2);
+    }
 
-    // mark the matching fixture as played, if one exists for this pairing
-    for (int i = 0; i < t.getFixtureCount(); i++) {
-        Fixture* f = t.getFixtureAt(i);
-        if (!f->played &&
-            ((f->teamA == teamAName && f->teamB == teamBName) ||
-             (f->teamA == teamBName && f->teamB == teamAName))) {
-            t.markFixturePlayed(i);
-            break;
-        }
+    if (matchedFixtureIndex != -1) {
+        t.markFixturePlayed(matchedFixtureIndex);
     }
 }
 
@@ -328,6 +383,8 @@ void printMenu() {
     cout << "11. Generate sample dataset (1000+ players)\n";
     cout << "12. Save tournament to file\n";
     cout << "13. Load tournament from file\n";
+    cout << "14. Start playoffs (semi finals, top 4 from points table)\n";
+    cout << "15. View playoff status\n";
     cout << " 0. Exit\n";
     cout << "=================================================\n";
 }
@@ -343,7 +400,7 @@ int main() {
     bool running = true;
     while (running) {
         printMenu();
-        int choice = readIntInRange("Choose an option: ", 0, 13);
+        int choice = readIntInRange("Choose an option: ", 0, 15);
 
         switch (choice) {
             case 1: handleAddTeam(tournament); break;
@@ -359,6 +416,8 @@ int main() {
             case 11: handleGenerateDataset(tournament); break;
             case 12: handleSaveAll(tournament); break;
             case 13: handleLoadAll(tournament); break;
+            case 14: handleGeneratePlayoffs(tournament); break;
+            case 15: handleViewPlayoffs(tournament); break;
             case 0:
                 if (readYesNo("Save before exiting?")) {
                     FileManager::saveAll(tournament);
