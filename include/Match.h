@@ -23,23 +23,28 @@ private:
     int wickets;
     int legalBalls; // only balls that count towards the over (no wides/no-balls)
 
-    static const int MAX_WICKETS = 10;
+    // a normal innings allows all 10 wickets, but a real Super Over ends
+    // early after just 2 - so this isn't a fixed constant any more, it's
+    // set per Match depending on what kind of innings this is
+    int maxWickets;
 
     Stack<BallEvent> ballHistory;
 
 public:
-    Match() : oversLimit(20), totalRuns(0), wickets(0), legalBalls(0) {}
+    Match() : oversLimit(20), totalRuns(0), wickets(0), legalBalls(0), maxWickets(10) {}
 
-    Match(const string& batting, const string& bowling, int overs)
+    // maxWickets defaults to 10 (a normal innings) - pass 2 to model a
+    // real Super Over, where the innings ends if 2 wickets fall
+    Match(const string& batting, const string& bowling, int overs, int wicketsAllowed = 10)
         : battingTeam(batting), bowlingTeam(bowling), oversLimit(overs),
-          totalRuns(0), wickets(0), legalBalls(0) {}
+          totalRuns(0), wickets(0), legalBalls(0), maxWickets(wicketsAllowed) {}
 
     string getBattingTeam() const { return battingTeam; }
     string getBowlingTeam() const { return bowlingTeam; }
 
     bool isInningsOver() const {
         int maxLegalBalls = oversLimit * 6;
-        return wickets >= MAX_WICKETS || legalBalls >= maxLegalBalls;
+        return wickets >= maxWickets || legalBalls >= maxLegalBalls;
     }
 
     // records one ball. Returns false (and does nothing) if the innings
