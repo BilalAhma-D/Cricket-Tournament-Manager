@@ -22,6 +22,7 @@ private:
     int matchesPlayed;
     int wins;
     int losses;
+    int ties;
 
     // these are what net run rate is calculated from
     int totalRunsScored;
@@ -42,13 +43,13 @@ private:
 
 public:
     Team() : roster(nullptr), rosterCount(0), rosterCapacity(0),
-              matchesPlayed(0), wins(0), losses(0),
+              matchesPlayed(0), wins(0), losses(0), ties(0),
               totalRunsScored(0), totalBallsFaced(0),
               totalRunsConceded(0), totalBallsBowled(0) {}
 
     Team(const string& teamName)
         : name(teamName), rosterCount(0), rosterCapacity(11),
-          matchesPlayed(0), wins(0), losses(0),
+          matchesPlayed(0), wins(0), losses(0), ties(0),
           totalRunsScored(0), totalBallsFaced(0),
           totalRunsConceded(0), totalBallsBowled(0) {
         roster = new int[rosterCapacity];
@@ -93,25 +94,30 @@ public:
     // call this once after a match finishes. ballsFaced/ballsBowled only
     // count legal deliveries, which is what overs are based on.
     void recordMatchResult(const string& opponent, int runsScored, int ballsFaced,
-                            int runsConceded, int ballsBowled, bool won) {
+                            int runsConceded, int ballsBowled, Outcome outcome) {
         matchesPlayed++;
-        if (won) wins++; else losses++;
+        if (outcome == Outcome::WIN) wins++;
+        else if (outcome == Outcome::LOSS) losses++;
+        else ties++;
 
         totalRunsScored += runsScored;
         totalBallsFaced += ballsFaced;
         totalRunsConceded += runsConceded;
         totalBallsBowled += ballsBowled;
 
-        history.insertEnd(MatchRecord(opponent, runsScored, ballsFaced, runsConceded, ballsBowled, won));
+        history.insertEnd(MatchRecord(opponent, runsScored, ballsFaced, runsConceded, ballsBowled, outcome));
     }
 
     int getPoints() const {
-        return wins * 2; // standard: 2 points per win, 0 for a loss, like PSL
+        // standard T20 league scoring (same as PSL): 2 points for a win,
+        // 1 point each for a tie/no-result, 0 for a loss
+        return wins * 2 + ties * 1;
     }
 
     int getMatchesPlayed() const { return matchesPlayed; }
     int getWins() const { return wins; }
     int getLosses() const { return losses; }
+    int getTies() const { return ties; }
 
     // Net run rate = (runs scored / overs faced) - (runs conceded / overs bowled).
     // This is the real formula used in actual cricket points tables.
@@ -138,7 +144,7 @@ public:
 
     void printSummary() const {
         cout << name << " | P:" << matchesPlayed << " W:" << wins << " L:" << losses
-             << " Pts:" << getPoints() << " NRR:" << getNetRunRate() << endl;
+             << " T:" << ties << " Pts:" << getPoints() << " NRR:" << getNetRunRate() << endl;
     }
 
 private:
@@ -152,6 +158,7 @@ private:
         matchesPlayed = other.matchesPlayed;
         wins = other.wins;
         losses = other.losses;
+        ties = other.ties;
         totalRunsScored = other.totalRunsScored;
         totalBallsFaced = other.totalBallsFaced;
         totalRunsConceded = other.totalRunsConceded;
