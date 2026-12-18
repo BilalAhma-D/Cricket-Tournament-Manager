@@ -101,9 +101,9 @@ void FileManager::loadTeams(Tournament& t, const string& filename) {
                 int ballsFaced = stoi(parts[2]);
                 int runsConceded = stoi(parts[3]);
                 int ballsBowled = stoi(parts[4]);
-                bool won = (parts[5] == "1");
+                Outcome outcome = outcomeFromString(parts[5]);
                 currentTeam->recordMatchResult(opponent, runsScored, ballsFaced,
-                                                runsConceded, ballsBowled, won);
+                                                runsConceded, ballsBowled, outcome);
             }
         }
     }

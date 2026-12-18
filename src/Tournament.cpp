@@ -258,13 +258,14 @@ void Tournament::printPointsTable() {
     Team** sorted = getSortedStandings();
 
     cout << "\n--- POINTS TABLE ---" << endl;
-    cout << "Pos  Team                  P   W   L   Pts   NRR" << endl;
+    cout << "Pos  Team                  P   W   L   T   Pts   NRR" << endl;
     for (int i = 0; i < teamCount; i++) {
         Team* t = sorted[i];
         cout << (i + 1) << ".   " << t->getName()
              << "  P:" << t->getMatchesPlayed()
              << " W:" << t->getWins()
              << " L:" << t->getLosses()
+             << " T:" << t->getTies()
              << " Pts:" << t->getPoints()
              << " NRR:" << t->getNetRunRate() << endl;
     }
@@ -326,11 +327,20 @@ void Tournament::recordMatchResult(const string& teamAName, int teamARuns, int t
         return;
     }
 
-    bool teamAWon = teamARuns > teamBRuns;
-    // a tie counts as a loss for both in our simple scoring model - a real
-    // tournament would need a super over, which is out of scope here
-    teamA->recordMatchResult(teamBName, teamARuns, teamABalls, teamBRuns, teamBBalls, teamAWon);
-    teamB->recordMatchResult(teamAName, teamBRuns, teamBBalls, teamARuns, teamABalls, !teamAWon);
+    Outcome outcomeA, outcomeB;
+    if (teamARuns > teamBRuns) {
+        outcomeA = Outcome::WIN;
+        outcomeB = Outcome::LOSS;
+    } else if (teamBRuns > teamARuns) {
+        outcomeA = Outcome::LOSS;
+        outcomeB = Outcome::WIN;
+    } else {
+        // league stage tie - standard T20 rule, 1 point each, no super over needed
+        outcomeA = Outcome::TIE;
+        outcomeB = Outcome::TIE;
+    }
+    teamA->recordMatchResult(teamBName, teamARuns, teamABalls, teamBRuns, teamBBalls, outcomeA);
+    teamB->recordMatchResult(teamAName, teamBRuns, teamBBalls, teamARuns, teamABalls, outcomeB);
 }
 
 // --- playoffs: semi finals + final, seeded straight off the points table ---
