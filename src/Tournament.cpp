@@ -1,6 +1,6 @@
 #include "Tournament.h"
-#include "CircularQueue.h"
-#include "MaxHeap.h"
+#include "data_structure/CircularQueue.h"
+#include "data_structure/MaxHeap.h"
 
 Tournament::Tournament() {
     teamCapacity = 8;

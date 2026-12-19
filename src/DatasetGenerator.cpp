@@ -2,9 +2,13 @@
 #include <fstream>
 #include <cstdlib>
 #include <ctime>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 void DatasetGenerator::generate(const string& filename, int count) {
     srand((unsigned int)time(nullptr));
+    fs::create_directories("data");
 
     ofstream out(filename);
     if (!out.is_open()) {

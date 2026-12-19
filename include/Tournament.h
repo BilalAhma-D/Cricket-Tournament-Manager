@@ -2,8 +2,8 @@
 #define TOURNAMENT_H
 
 #include <iostream>
-#include "AVLTree.h"
-#include "HashTable.h"
+#include "data_structure/AVLTree.h"
+#include "data_structure/HashTable.h"
 #include "Team.h"
 #include "Player.h"
 #include "Fixture.h"

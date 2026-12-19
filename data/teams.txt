@@ -1,0 +1,6 @@
+TEAM|Multan Sultans
+TEAM|Karachi Kings
+TEAM|Quetta Gladiators
+TEAM|Lahore Qalandars
+TEAM|Islamabad United
+TEAM|Peshawar Zalmi

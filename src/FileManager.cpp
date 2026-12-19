@@ -2,6 +2,13 @@
 #include "Player.h"
 #include "MatchRecord.h"
 #include <fstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
+
+static void ensureDataDirectory() {
+    fs::create_directories("data");
+}
 
 int FileManager::splitLine(const string& line, char delimiter, string outParts[], int maxParts) {
     int count = 0;
@@ -20,6 +27,7 @@ int FileManager::splitLine(const string& line, char delimiter, string outParts[]
 }
 
 void FileManager::savePlayers(Tournament& t, const string& filename) {
+    ensureDataDirectory();
     ofstream out(filename);
     if (!out.is_open()) {
         cout << "Could not open " << filename << " for writing." << endl;
@@ -55,6 +63,7 @@ void FileManager::loadPlayers(Tournament& t, const string& filename) {
 }
 
 void FileManager::saveTeams(Tournament& t, const string& filename) {
+    ensureDataDirectory();
     ofstream out(filename);
     if (!out.is_open()) {
         cout << "Could not open " << filename << " for writing." << endl;
@@ -113,6 +122,7 @@ void FileManager::loadTeams(Tournament& t, const string& filename) {
 }
 
 void FileManager::saveFixtures(Tournament& t, const string& filename) {
+    ensureDataDirectory();
     ofstream out(filename);
     if (!out.is_open()) {
         cout << "Could not open " << filename << " for writing." << endl;
