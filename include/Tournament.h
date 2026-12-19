@@ -41,6 +41,7 @@ private:
 
     void growTeams();
     void growFixtures();
+    void applyPlayoffWinner(const string& stage, const string& winner);
 
     // our own quicksort - sorts an array of Team pointers in place.
     // sorted by points descending, ties broken by net run rate descending.
@@ -130,7 +131,8 @@ public:
     // final winners are known this also creates the FINAL fixture
     // automatically.
     void recordPlayoffResult(const string& stage, const string& teamAName, int teamARuns,
-                              const string& teamBName, int teamBRuns);
+                              const string& teamBName, int teamBRuns,
+                              const string& decidedWinner = "");
 
     void printPlayoffStatus() const;
     string getChampion() const { return champion; }

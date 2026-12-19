@@ -273,6 +273,49 @@ bool playBallInteractive(Tournament& t, Match& innings, const string& battingTea
     return true;
 }
 
+string playSuperOver(Tournament& t, const string& teamAName, const string& teamBName) {
+    int superOverNumber = 1;
+    string firstBattingTeam = teamBName; // original second innings bats first
+
+    while (true) {
+        cout << "\n--- Super Over " << superOverNumber << " ---\n";
+        cout << firstBattingTeam << " bats first.\n";
+
+        string secondBattingTeam = (firstBattingTeam == teamAName) ? teamBName : teamAName;
+
+        Match firstSuper(firstBattingTeam, secondBattingTeam, 1, 2);
+        while (!firstSuper.isInningsOver()) {
+            if (!playBallInteractive(t, firstSuper, firstBattingTeam, secondBattingTeam)) break;
+        }
+        firstSuper.printScore();
+
+        int target = firstSuper.getTotalRuns() + 1;
+        cout << secondBattingTeam << " needs " << target << " to win the Super Over.\n";
+
+        Match secondSuper(secondBattingTeam, firstBattingTeam, 1, 2);
+        while (!secondSuper.isInningsOver() && secondSuper.getTotalRuns() < target) {
+            if (!playBallInteractive(t, secondSuper, secondBattingTeam, firstBattingTeam)) break;
+        }
+        secondSuper.printScore();
+
+        int firstRuns = firstSuper.getTotalRuns();
+        int secondRuns = secondSuper.getTotalRuns();
+
+        if (secondRuns > firstRuns) {
+            cout << secondBattingTeam << " wins Super Over " << superOverNumber << ".\n";
+            return secondBattingTeam;
+        }
+        if (firstRuns > secondRuns) {
+            cout << firstBattingTeam << " wins Super Over " << superOverNumber << ".\n";
+            return firstBattingTeam;
+        }
+
+        cout << "Super Over " << superOverNumber << " is also tied. The teams will play another Super Over.\n";
+        firstBattingTeam = secondBattingTeam;
+        superOverNumber++;
+    }
+}
+
 void handlePlayMatch(Tournament& t) {
     if (t.getTeamCount() < 2) {
         cout << "Need at least 2 teams to play a match.\n";
@@ -358,9 +401,13 @@ void handlePlayMatch(Tournament& t) {
         t.recordMatchResult(teamAName, runs1, innings1.getLegalBalls(),
                              teamBName, runs2, innings2.getLegalBalls());
     } else {
-        // SF1 / SF2 / FINAL - decides who advances, but must never touch
-        // any team's points or NRR, same as a real tournament
-        t.recordPlayoffResult(stage, teamAName, runs1, teamBName, runs2);
+        // SF1 / SF2 / FINAL - Super Over decides who advances, and results
+        // must never touch any team's points or NRR.
+        string decidedWinner;
+        if (runs1 == runs2) {
+            decidedWinner = playSuperOver(t, teamAName, teamBName);
+        }
+        t.recordPlayoffResult(stage, teamAName, runs1, teamBName, runs2, decidedWinner);
     }
 
     if (matchedFixtureIndex != -1) {

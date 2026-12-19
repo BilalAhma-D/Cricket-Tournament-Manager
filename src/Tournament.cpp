@@ -377,12 +377,25 @@ void Tournament::generatePlayoffs() {
 }
 
 void Tournament::recordPlayoffResult(const string& stage, const string& teamAName, int teamARuns,
-                                       const string& teamBName, int teamBRuns) {
-    // a tie in a knockout match would really need a super over - out of
-    // scope here, so as a simple tie-break rule the team listed first
-    // (the higher seed when we created the fixture) goes through
-    string winner = (teamBRuns > teamARuns) ? teamBName : teamAName;
+                                       const string& teamBName, int teamBRuns,
+                                       const string& decidedWinner) {
+    string winner;
 
+    if (!decidedWinner.empty()) {
+        winner = decidedWinner;
+    } else if (teamARuns > teamBRuns) {
+        winner = teamAName;
+    } else if (teamBRuns > teamARuns) {
+        winner = teamBName;
+    } else {
+        cout << "Knockout match tied. A Super Over winner must be supplied." << endl;
+        return;
+    }
+
+    applyPlayoffWinner(stage, winner);
+}
+
+void Tournament::applyPlayoffWinner(const string& stage, const string& winner) {
     if (stage == "SF1") {
         semiWinner1 = winner;
     } else if (stage == "SF2") {
